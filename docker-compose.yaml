@@ -24,7 +24,7 @@ services:
 
   elt_script:
     build:
-      context: ./elt
+      context: ./elt  # Directory containing the Dockerfile and elt_script.py
       dockerfile: Dockerfile
     command: ["python", "elt_script.py"]
     networks:
@@ -36,6 +36,26 @@ services:
     - POSTGRES_USER
     - POSTGRES_PASSWORD
 
+  dbt:
+    image: ghcr.io/dbt-labs/dbt-postgres:1.9.0
+    command: 
+      [
+        "run",
+        "--profiles-dir",
+        '/root',
+        '--project-dir',
+        '/dbt'
+      ]
+    networks:
+      - elt_network
+    volumes:
+      - ./custom_postgres:/dbt
+      - ~/.dbt:/root
+    depends_on:
+      - elt_script
+    environment:
+      - DBT_PROFILES_DIR=default
+      - DBT_TARGET=dev
 networks:
   elt_network:
     driver: bridge
